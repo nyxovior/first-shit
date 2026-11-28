@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>PIXEL BREACH — Retro FPS v0.2</title>
+  <title>PIXEL BREACH — Retro FPS v0.3</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
-      background: #09090b;
-      color: #e4e4e7;
+      background: #070709;
+      color: #f4f4f5;
       font-family: 'Courier New', monospace;
       display: flex;
       flex-direction: column;
@@ -18,9 +18,9 @@
     }
     #gameWrapper {
       position: relative;
-      border: 3px solid #27272a;
-      box-shadow: 0 0 40px rgba(185, 28, 28, 0.25);
-      background: #09090b;
+      border: 2px solid #27272a;
+      box-shadow: 0 0 45px rgba(225, 29, 72, 0.22);
+      background: #070709;
     }
     canvas {
       display: block;
@@ -28,22 +28,80 @@
       width: 840px;
       height: 525px;
     }
+
+    /* ULTRAKILL-стиль HUD внизу экрана */
     #hud {
       width: 840px;
-      background: #111115;
-      border: 3px solid #27272a;
+      background: #0d0d10;
+      border: 2px solid #27272a;
       border-top: none;
-      padding: 12px 24px;
+      padding: 12px 20px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+    .hp-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hp-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      font-size: 17px;
+      align-items: baseline;
+      font-size: 13px;
       font-weight: bold;
-      letter-spacing: 1px;
+      letter-spacing: 1.5px;
+      color: #fca5a5;
     }
-    .hp { color: #ef4444; }
-    .weapon { color: #a1a1aa; }
-    .kills { color: #f59e0b; }
+    .hp-num {
+      font-size: 20px;
+      color: #ef4444;
+    }
+    .hp-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #1c191c;
+      border: 1px solid #3f3f46;
+      overflow: hidden;
+    }
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #b91c1c, #ef4444);
+      transition: width 0.12s ease-out;
+    }
+    .hud-center {
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: #d4d4d8;
+      border-left: 1px solid #27272a;
+      border-right: 1px solid #27272a;
+      padding: 4px 10px;
+    }
+    .hud-center strong {
+      display: block;
+      font-size: 16px;
+      color: #f4f4f5;
+      margin-top: 2px;
+    }
+    .kills-box {
+      text-align: right;
+      letter-spacing: 1.5px;
+    }
+    .kills-label {
+      display: block;
+      font-size: 12px;
+      color: #fde68a;
+    }
+    .kills-num {
+      font-size: 24px;
+      font-weight: bold;
+      color: #f59e0b;
+    }
+
     .hint {
       margin-top: 10px;
       font-size: 12px;
@@ -53,7 +111,7 @@
     #overlay {
       position: absolute;
       inset: 0;
-      background: rgba(9, 9, 11, 0.88);
+      background: rgba(7, 7, 9, 0.9);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -63,33 +121,32 @@
       padding: 20px;
     }
     #overlay h1 {
-      color: #dc2626;
-      font-size: 40px;
-      letter-spacing: 4px;
-      text-shadow: 0 0 18px rgba(220, 38, 38, 0.45);
+      color: #ef4444;
+      font-size: 42px;
+      letter-spacing: 5px;
+      text-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
     }
     #overlay p {
       color: #a1a1aa;
       font-size: 14px;
       max-width: 560px;
-      line-height: 1.5;
+      line-height: 1.55;
     }
     #overlay button {
-      margin-top: 6px;
-      background: #b91c1c;
+      margin-top: 8px;
+      background: #991b1b;
       color: #fff;
       border: 1px solid #ef4444;
-      padding: 12px 30px;
+      padding: 12px 32px;
       font-family: inherit;
       font-size: 17px;
       font-weight: bold;
-      letter-spacing: 1px;
+      letter-spacing: 2px;
       cursor: pointer;
       transition: 0.15s;
     }
     #overlay button:hover {
       background: #dc2626;
-      transform: translateY(-1px);
     }
   </style>
 </head>
@@ -99,54 +156,86 @@
     <canvas id="screen" width="420" height="262"></canvas>
     <div id="overlay">
       <h1>PIXEL BREACH</h1>
-      <p>WASD / Стрелки — движение · Мышь или Q/E — поворот · ЛКМ / Пробел — выстрел</p>
+      <p>WASD / Стрелки — движение · Мышь или Q/E — поворот · ЛКМ / Пробел — выстрел · Подбирай аптечки (+25 HP)</p>
       <button onclick="startGame()">В БОЙ</button>
     </div>
   </div>
+
   <div id="hud">
-    <span class="hp">HP: <span id="hpVal">100</span>%</span>
-    <span class="weapon">[ DOUBLE BARREL ]</span>
-    <span class="kills">KILLS: <span id="killVal">0</span></span>
+    <div class="hp-box">
+      <div class="hp-top">
+        <span>VITALITY</span>
+        <span class="hp-num"><span id="hpVal">100</span></span>
+      </div>
+      <div class="hp-bar-bg">
+        <div class="hp-bar-fill" id="hpBar"></div>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      WEAPON
+      <strong>SHOTGUN // MK-II</strong>
+    </div>
+
+    <div class="kills-box">
+      <span class="kills-label">KILLS</span>
+      <span class="kills-num" id="killVal">0</span>
+    </div>
   </div>
-  <div class="hint">Кликни по экрану, чтобы захватить мышь (ESC — отпустить) · R — быстрый рестарт при смерти</div>
+
+  <div class="hint">Кликни по экрану для захвата мыши (ESC — отпустить) · R — рестарт при смерти</div>
 
   <script>
     const canvas = document.getElementById('screen');
     const ctx = canvas.getContext('2d');
     const overlay = document.getElementById('overlay');
     const hpVal = document.getElementById('hpVal');
+    const hpBar = document.getElementById('hpBar');
     const killVal = document.getElementById('killVal');
 
     const W = canvas.width;
     const H = canvas.height;
 
-    // 1 — бетон/металл, 2 — красная кладка, 3 — тёмные переборки
+    // Новая планировка карты 16x16: комнаты, проходы и перекрёстки
+    // 1 — бетон, 2 — багровая кладка, 3 — тёмные переборки
     const map = [
       [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+      [1,0,2,2,0,1,0,2,2,0,0,0,0,3,0,1],
+      [1,0,2,0,0,0,0,2,0,0,1,1,0,3,0,1],
+      [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+      [1,1,0,1,1,1,0,3,3,0,0,0,2,2,0,1],
+      [1,0,0,0,0,0,0,3,0,0,0,0,2,0,0,1],
+      [1,0,3,0,0,0,0,0,0,1,0,0,0,0,0,1],
+      [1,0,3,0,2,0,0,0,0,1,0,3,0,1,0,1],
+      [1,0,0,0,2,0,1,1,0,0,0,3,0,1,0,1],
       [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
-      [1,0,2,2,0,0,1,0,0,3,0,0,2,0,0,1],
-      [1,0,2,0,0,0,0,0,0,3,0,0,0,0,0,1],
-      [1,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1],
-      [1,0,0,0,3,3,0,0,1,1,0,0,0,0,0,1],
-      [1,0,0,0,3,0,0,0,0,1,0,0,0,0,0,1],
-      [1,0,0,0,0,0,0,0,0,0,0,0,3,3,0,1],
-      [1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1],
-      [1,0,2,0,0,1,0,0,0,2,2,0,0,0,0,1],
-      [1,0,0,0,0,1,0,0,0,0,2,0,0,0,0,1],
-      [1,0,0,0,0,0,0,0,0,0,0,0,0,3,0,1],
-      [1,0,3,3,0,0,0,2,0,0,0,0,0,3,0,1],
-      [1,0,0,0,0,0,0,2,0,0,1,0,0,0,0,1],
-      [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+      [1,2,2,0,1,0,0,0,2,2,0,1,1,0,0,1],
+      [1,0,0,0,1,0,0,0,2,0,0,0,1,0,3,1],
+      [1,0,3,0,0,0,3,0,0,0,1,0,0,0,3,1],
+      [1,0,3,0,0,0,3,0,0,0,1,0,0,0,0,1],
       [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    // Точки аптечек на карте (x, y в клетках)
+    const medkitSpawns = [
+      { x: 3.5, y: 1.5 },
+      { x: 13.5, y: 1.5 },
+      { x: 1.5, y: 7.5 },
+      { x: 8.5, y: 7.5 },
+      { x: 13.5, y: 10.5 },
+      { x: 5.5, y: 13.5 }
     ];
 
     let player = { x: 1.8, y: 1.8, dir: 0.4, hp: 100, kills: 0, walkPhase: 0 };
     let enemies = [];
+    let medkits = [];
     let bloodDrops = [];
-    let bloodSplats = []; // Кровь на полу (в экранных координатах пола)
+    let bloodSplats = [];
     let keys = {};
     let shootAnim = 0;
     let damageFlash = 0;
+    let healFlash = 0;
     let running = false;
 
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -163,12 +252,41 @@
 
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1100, audioCtx.currentTime);
-      filter.frequency.exponentialRampToValueAtTime(90, audioCtx.currentTime + 0.22);
+      filter.frequency.setValueAtTime(1150, audioCtx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(85, audioCtx.currentTime + 0.22);
 
       noise.connect(filter);
       filter.connect(audioCtx.destination);
       noise.start();
+    }
+
+    function playHealSound() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(360, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(620, audioCtx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.15);
+    }
+
+    function updateHpHud() {
+      hpVal.textContent = player.hp;
+      hpBar.style.width = `${Math.max(0, Math.min(100, player.hp))}%`;
+    }
+
+    function initMedkits() {
+      medkits = medkitSpawns.map(sp => ({
+        x: sp.x,
+        y: sp.y,
+        active: true,
+        respawnTimer: 0
+      }));
     }
 
     function spawnEnemy() {
@@ -176,7 +294,7 @@
       do {
         ex = Math.floor(Math.random() * 14) + 1.5;
         ey = Math.floor(Math.random() * 14) + 1.5;
-      } while (map[Math.floor(ey)][Math.floor(ex)] !== 0 || Math.hypot(ex - player.x, ey - player.y) < 4);
+      } while (map[Math.floor(ey)][Math.floor(ex)] !== 0 || Math.hypot(ex - player.x, ey - player.y) < 4.5);
       enemies.push({
         x: ex,
         y: ey,
@@ -192,8 +310,9 @@
       enemies = [];
       bloodDrops = [];
       bloodSplats = [];
-      for (let i = 0; i < 6; i++) spawnEnemy();
-      hpVal.textContent = player.hp;
+      initMedkits();
+      for (let i = 0; i < 7; i++) spawnEnemy();
+      updateHpHud();
       killVal.textContent = player.kills;
       overlay.style.display = 'none';
       running = true;
@@ -224,14 +343,14 @@
     function spawnBloodBurst(cx, cy, count, isKill = false) {
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = (isKill ? 2.2 : 1.5) + Math.random() * (isKill ? 5.5 : 3.8);
+        const speed = (isKill ? 2.4 : 1.5) + Math.random() * (isKill ? 5.8 : 3.8);
         bloodDrops.push({
-          x: cx + (Math.random() - 0.5) * 18,
-          y: cy + (Math.random() - 0.5) * 14,
+          x: cx + (Math.random() - 0.5) * 20,
+          y: cy + (Math.random() - 0.5) * 16,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - (isKill ? 3.2 : 2.0),
+          vy: Math.sin(angle) * speed - (isKill ? 3.5 : 2.0),
           size: 2 + Math.floor(Math.random() * (isKill ? 4 : 3)),
-          color: Math.random() > 0.35 ? '#b91c1c' : '#7f1d1d',
+          color: Math.random() > 0.35 ? '#dc2626' : '#7f1d1d',
           life: 24 + Math.floor(Math.random() * 18),
           floorY: H * 0.56 + Math.random() * (H * 0.38)
         });
@@ -265,7 +384,7 @@
         bestTarget.hitFlash = 6;
 
         const isKill = bestTarget.hp <= 0;
-        spawnBloodBurst(W / 2, H / 2, isKill ? 34 : 18, isKill);
+        spawnBloodBurst(W / 2, H / 2, isKill ? 38 : 20, isKill);
 
         if (isKill) {
           enemies = enemies.filter(e => e !== bestTarget);
@@ -291,7 +410,7 @@
     function update() {
       if (!running) return;
 
-      const moveSpeed = 0.065;
+      const moveSpeed = 0.066;
       const rotSpeed = 0.045;
       if (keys['KeyQ'] || keys['ArrowLeft']) player.dir -= rotSpeed;
       if (keys['KeyE'] || keys['ArrowRight']) player.dir += rotSpeed;
@@ -318,7 +437,29 @@
 
       if (shootAnim > 0) shootAnim--;
       if (damageFlash > 0) damageFlash--;
+      if (healFlash > 0) healFlash--;
 
+      // Подбор и респавн аптечек
+      for (const mk of medkits) {
+        if (!mk.active) {
+          mk.respawnTimer--;
+          if (mk.respawnTimer <= 0) {
+            mk.active = true;
+          }
+          continue;
+        }
+
+        if (Math.hypot(player.x - mk.x, player.y - mk.y) < 0.7 && player.hp < 100) {
+          player.hp = Math.min(100, player.hp + 25);
+          updateHpHud();
+          mk.active = false;
+          mk.respawnTimer = 600; // ~10 секунд при 60 FPS
+          healFlash = 8;
+          playHealSound();
+        }
+      }
+
+      // ИИ врагов
       for (const en of enemies) {
         if (en.hitFlash > 0) en.hitFlash--;
         if (en.attackCooldown > 0) en.attackCooldown--;
@@ -327,18 +468,18 @@
         const dy = player.y - en.y;
         const dist = Math.hypot(dx, dy);
 
-        if (dist > 0.85 && dist < 10.5 && hasLineOfSight(en.x, en.y, player.x, player.y)) {
-          const stepX = (dx / dist) * 0.026;
-          const stepY = (dy / dist) * 0.026;
+        if (dist > 0.85 && dist < 11 && hasLineOfSight(en.x, en.y, player.x, player.y)) {
+          const stepX = (dx / dist) * 0.027;
+          const stepY = (dy / dist) * 0.027;
           if (map[Math.floor(en.y)][Math.floor(en.x + stepX * 2.2)] === 0) en.x += stepX;
           if (map[Math.floor(en.y + stepY * 2.2)][Math.floor(en.x)] === 0) en.y += stepY;
-          en.stepAnim += 0.22;
+          en.stepAnim += 0.24;
         } else if (dist <= 0.95 && en.attackCooldown === 0) {
           player.hp = Math.max(0, player.hp - 12);
-          hpVal.textContent = player.hp;
+          updateHpHud();
           damageFlash = 9;
           en.attackCooldown = 45;
-          spawnBloodBurst(W / 2, H * 0.65, 10, false);
+          spawnBloodBurst(W / 2, H * 0.65, 12, false);
 
           if (player.hp <= 0) {
             running = false;
@@ -353,7 +494,7 @@
         }
       }
 
-      // Физика капель крови + оставление кровавых пятен на полу
+      // Капли и пятна крови
       for (const d of bloodDrops) {
         d.x += d.vx;
         d.y += d.vy;
@@ -361,12 +502,12 @@
         d.life--;
 
         if (d.y >= d.floorY && d.vy > 0) {
-          if (bloodSplats.length < 90) {
+          if (bloodSplats.length < 110) {
             bloodSplats.push({
               x: d.x,
               y: d.floorY,
-              w: d.size * 2.2,
-              h: Math.max(2, d.size * 0.7),
+              w: d.size * 2.3,
+              h: Math.max(2, d.size * 0.75),
               color: d.color
             });
           }
@@ -381,21 +522,18 @@
       const bobY = Math.sin(player.walkPhase) * 2.5;
       const bobX = Math.cos(player.walkPhase * 0.5) * 2;
 
-      // Потолок с градиентом
       const ceilGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
-      ceilGrad.addColorStop(0, '#09090d');
-      ceilGrad.addColorStop(1, '#1b1d26');
+      ceilGrad.addColorStop(0, '#07070b');
+      ceilGrad.addColorStop(1, '#181a24');
       ctx.fillStyle = ceilGrad;
       ctx.fillRect(0, 0, W, H / 2);
 
-      // Пол с градиентом
       const floorGrad = ctx.createLinearGradient(0, H / 2, 0, H);
-      floorGrad.addColorStop(0, '#1c191c');
-      floorGrad.addColorStop(1, '#2c2426');
+      floorGrad.addColorStop(0, '#191619');
+      floorGrad.addColorStop(1, '#292124');
       ctx.fillStyle = floorGrad;
       ctx.fillRect(0, H / 2, W, H / 2);
 
-      // Пятна крови на полу
       for (const s of bloodSplats) {
         ctx.fillStyle = s.color;
         ctx.fillRect(s.x - s.w / 2, s.y, s.w, s.h);
@@ -404,7 +542,6 @@
       const fov = Math.PI / 3;
       const zBuffer = new Array(W);
 
-      // Raycasting стен с текстурными полосами/швами
       for (let x = 0; x < W; x++) {
         const rayAngle = (player.dir - fov / 2) + (x / W) * fov;
         const eyeX = Math.cos(rayAngle);
@@ -439,22 +576,20 @@
         const topY = (H - wallH) / 2 + bobY * 0.4;
         const shade = Math.max(0.18, 1 - correctedDist / 13.5);
 
-        // Координата по текстуре стены (0..1)
         const wallCoord = ((hitX + hitY) % 1 + 1) % 1;
         const isVerticalSeam = wallCoord < 0.05 || wallCoord > 0.95;
 
         let r = 115, g = 120, b = 138;
         if (hitType === 2) {
-          r = 155; g = 58; b = 52;
+          r = 165; g = 52; b = 52;
         } else if (hitType === 3) {
-          r = 72; g = 78; b = 96;
+          r = 74; g = 80; b = 98;
         }
 
         const seamFactor = isVerticalSeam ? 0.65 : 1;
         ctx.fillStyle = `rgb(${Math.floor(r * shade * seamFactor)}, ${Math.floor(g * shade * seamFactor)}, ${Math.floor(b * shade * seamFactor)})`;
         ctx.fillRect(x, topY, 1, wallH);
 
-        // Горизонтальные швы кладки/панелей
         const rows = 4;
         for (let row = 1; row < rows; row++) {
           const seamY = topY + (wallH / rows) * row;
@@ -463,81 +598,103 @@
         }
       }
 
-      // Сортировка врагов от дальних к ближним
-      const sortedEnemies = [...enemies].sort((a, b) =>
-        Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y)
-      );
+      // Собираем объекты (враги + активные аптечки) и сортируем по глубине
+      const renderables = [
+        ...enemies.map(en => ({ kind: 'enemy', obj: en, dist: Math.hypot(en.x - player.x, en.y - player.y) })),
+        ...medkits.filter(m => m.active).map(m => ({ kind: 'medkit', obj: m, dist: Math.hypot(m.x - player.x, m.y - player.y) }))
+      ].sort((a, b) => b.dist - a.dist);
 
-      for (const en of sortedEnemies) {
-        const dx = en.x - player.x;
-        const dy = en.y - player.y;
-        const dist = Math.hypot(dx, dy);
+      for (const item of renderables) {
+        const dx = item.obj.x - player.x;
+        const dy = item.obj.y - player.y;
+        const dist = item.dist;
         let angle = Math.atan2(dy, dx) - player.dir;
         while (angle > Math.PI) angle -= Math.PI * 2;
         while (angle < -Math.PI) angle += Math.PI * 2;
 
         if (Math.abs(angle) < fov * 0.72 && dist > 0.3) {
           const screenX = (0.5 + angle / fov) * W;
-          const spriteH = Math.min(H * 1.1, (H / dist) * 0.88);
-          const spriteW = spriteH * 0.58;
-          const stride = Math.sin(en.stepAnim) * (spriteW * 0.08);
-          const startX = Math.floor(screenX - spriteW / 2);
-          const startY = Math.floor((H - spriteH) / 2 + spriteH * 0.08 + bobY * 0.3);
 
-          const isFlashing = en.hitFlash > 0;
-          const dim = Math.max(0.35, 1 - dist / 14);
+          if (item.kind === 'medkit') {
+            const boxSize = Math.min(H * 0.55, (H / dist) * 0.28);
+            const startX = Math.floor(screenX - boxSize / 2);
+            const startY = Math.floor((H - boxSize) / 2 + boxSize * 0.65 + bobY * 0.3);
 
-          for (let sx = Math.max(0, startX); sx < Math.min(W, startX + spriteW); sx++) {
-            if (zBuffer[sx] > dist) {
-              const nx = (sx - screenX) / (spriteW / 2); // -1 .. 1
+            for (let sx = Math.max(0, startX); sx < Math.min(W, startX + boxSize); sx++) {
+              if (zBuffer[sx] > dist) {
+                ctx.fillStyle = '#e4e4e7';
+                ctx.fillRect(sx, startY, 1, boxSize);
 
-              // Голова
-              if (Math.abs(nx) < 0.42) {
-                ctx.fillStyle = isFlashing ? '#ffffff' : `rgb(${Math.floor(220 * dim)}, ${Math.floor(145 * dim)}, ${Math.floor(135 * dim)})`;
-                ctx.fillRect(sx, startY, 1, spriteH * 0.24);
-
-                // Глаза
-                if ((nx > -0.28 && nx < -0.08) || (nx > 0.08 && nx < 0.28)) {
-                  ctx.fillStyle = isFlashing ? '#ef4444' : '#facc15';
-                  ctx.fillRect(sx, startY + spriteH * 0.09, 1, Math.max(2, spriteH * 0.05));
+                const relX = (sx - startX) / boxSize;
+                if (relX > 0.35 && relX < 0.65) {
+                  ctx.fillStyle = '#22c55e';
+                  ctx.fillRect(sx, startY + boxSize * 0.2, 1, boxSize * 0.6);
                 }
+                ctx.fillStyle = '#22c55e';
+                ctx.fillRect(sx, startY + boxSize * 0.38, 1, boxSize * 0.24);
               }
+            }
+          } else {
+            const en = item.obj;
+            const spriteH = Math.min(H * 1.12, (H / dist) * 0.9);
+            const spriteW = spriteH * 0.62;
+            const stride = Math.sin(en.stepAnim) * (spriteW * 0.09);
+            const startX = Math.floor(screenX - spriteW / 2);
+            const startY = Math.floor((H - spriteH) / 2 + spriteH * 0.08 + bobY * 0.3);
 
-              // Торс с тёмной броней/нагрудником
-              if (Math.abs(nx) < 0.72) {
-                ctx.fillStyle = isFlashing ? '#fca5a5' : `rgb(${Math.floor(153 * dim)}, ${Math.floor(27 * dim)}, ${Math.floor(27 * dim)})`;
-                ctx.fillRect(sx, startY + spriteH * 0.24, 1, spriteH * 0.44);
+            const isFlashing = en.hitFlash > 0;
+            const dim = Math.max(0.35, 1 - dist / 14);
 
-                if (Math.abs(nx) < 0.36) {
-                  ctx.fillStyle = isFlashing ? '#ffffff' : `rgb(${Math.floor(65 * dim)}, ${Math.floor(20 * dim)}, ${Math.floor(24 * dim)})`;
-                  ctx.fillRect(sx, startY + spriteH * 0.28, 1, spriteH * 0.34);
+            for (let sx = Math.max(0, startX); sx < Math.min(W, startX + spriteW); sx++) {
+              if (zBuffer[sx] > dist) {
+                const nx = (sx - screenX) / (spriteW / 2);
+
+                // Голова + визор
+                if (Math.abs(nx) < 0.4) {
+                  ctx.fillStyle = isFlashing ? '#ffffff' : `rgb(${Math.floor(225 * dim)}, ${Math.floor(135 * dim)}, ${Math.floor(125 * dim)})`;
+                  ctx.fillRect(sx, startY, 1, spriteH * 0.23);
+
+                  if (Math.abs(nx) < 0.35) {
+                    ctx.fillStyle = isFlashing ? '#ef4444' : '#facc15';
+                    ctx.fillRect(sx, startY + spriteH * 0.09, 1, Math.max(2, spriteH * 0.05));
+                  }
                 }
-              }
 
-              // Ноги с анимацией шага
-              const legShift = nx < 0 ? stride : -stride;
-              if ((nx > -0.6 && nx < -0.1) || (nx > 0.1 && nx < 0.6)) {
-                ctx.fillStyle = isFlashing ? '#ef4444' : `rgb(${Math.floor(95 * dim)}, ${Math.floor(24 * dim)}, ${Math.floor(28 * dim)})`;
-                ctx.fillRect(sx, startY + spriteH * 0.68 + legShift * 0.3, 1, spriteH * 0.32);
+                // Широкие плечи и торс с тёмным каркасом
+                if (Math.abs(nx) < 0.82) {
+                  ctx.fillStyle = isFlashing ? '#fca5a5' : `rgb(${Math.floor(165 * dim)}, ${Math.floor(28 * dim)}, ${Math.floor(32 * dim)})`;
+                  ctx.fillRect(sx, startY + spriteH * 0.23, 1, spriteH * 0.45);
+
+                  if (Math.abs(nx) < 0.32) {
+                    ctx.fillStyle = isFlashing ? '#ffffff' : `rgb(${Math.floor(42 * dim)}, ${Math.floor(14 * dim)}, ${Math.floor(18 * dim)})`;
+                    ctx.fillRect(sx, startY + spriteH * 0.27, 1, spriteH * 0.36);
+                  }
+                }
+
+                // Ноги
+                const legShift = nx < 0 ? stride : -stride;
+                if ((nx > -0.62 && nx < -0.12) || (nx > 0.12 && nx < 0.62)) {
+                  ctx.fillStyle = isFlashing ? '#ef4444' : `rgb(${Math.floor(92 * dim)}, ${Math.floor(22 * dim)}, ${Math.floor(26 * dim)})`;
+                  ctx.fillRect(sx, startY + spriteH * 0.68 + legShift * 0.3, 1, spriteH * 0.32);
+                }
               }
             }
           }
         }
       }
 
-      // Капли крови в воздухе
       for (const d of bloodDrops) {
         ctx.fillStyle = d.color;
         ctx.fillRect(Math.floor(d.x), Math.floor(d.y), d.size, d.size);
       }
 
-      // Мини-карта в правом верхнем углу
+      // Мини-карта
       const mapScale = 4.5;
       const mapPad = 8;
       const mapOriginX = W - 16 * mapScale - mapPad;
       const mapOriginY = mapPad;
 
-      ctx.fillStyle = 'rgba(10, 10, 14, 0.75)';
+      ctx.fillStyle = 'rgba(9, 9, 13, 0.78)';
       ctx.fillRect(mapOriginX - 2, mapOriginY - 2, 16 * mapScale + 4, 16 * mapScale + 4);
 
       for (let r = 0; r < 16; r++) {
@@ -549,61 +706,60 @@
         }
       }
 
-      // Враги на мини-карте
+      for (const mk of medkits) {
+        if (mk.active) {
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(mapOriginX + mk.x * mapScale - 1.5, mapOriginY + mk.y * mapScale - 1.5, 3, 3);
+        }
+      }
+
       ctx.fillStyle = '#ef4444';
       for (const en of enemies) {
         ctx.fillRect(mapOriginX + en.x * mapScale - 1.5, mapOriginY + en.y * mapScale - 1.5, 3, 3);
       }
 
-      // Игрок и луч направления на мини-карте
       const px = mapOriginX + player.x * mapScale;
       const py = mapOriginY + player.y * mapScale;
-      ctx.fillStyle = '#4ade80';
+      ctx.fillStyle = '#f4f4f5';
       ctx.fillRect(px - 2, py - 2, 4, 4);
-      ctx.strokeStyle = '#4ade80';
+      ctx.strokeStyle = '#ef4444';
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(px + Math.cos(player.dir) * 8, py + Math.sin(player.dir) * 8);
       ctx.stroke();
 
       // Прицел
-      ctx.fillStyle = '#4ade80';
+      ctx.fillStyle = '#ef4444';
       ctx.fillRect(W / 2 - 5, H / 2, 3, 1);
       ctx.fillRect(W / 2 + 3, H / 2, 3, 1);
       ctx.fillRect(W / 2, H / 2 - 5, 1, 3);
       ctx.fillRect(W / 2, H / 2 + 3, 1, 3);
 
-      // Двустволка с отдачей и покачиванием при ходьбе
+      // Двустволка
       const recoil = shootAnim * 2.6;
       const gunX = Math.floor(W / 2 - 26 + bobX);
       const gunY = Math.floor(H - 64 + recoil + Math.abs(bobY));
 
-      // Тень под стволами
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.fillRect(gunX - 2, gunY + 2, 56, 62);
 
-      // Деревянное цевьё / рукоять
       ctx.fillStyle = '#78350f';
       ctx.fillRect(gunX + 6, gunY + 34, 40, 30);
       ctx.fillStyle = '#451a03';
       ctx.fillRect(gunX + 10, gunY + 38, 32, 26);
 
-      // Левый и правый стволы
       ctx.fillStyle = '#52525b';
       ctx.fillRect(gunX + 4, gunY, 18, 42);
       ctx.fillRect(gunX + 30, gunY, 18, 42);
 
-      // Блики на металле
       ctx.fillStyle = '#a1a1aa';
       ctx.fillRect(gunX + 7, gunY, 4, 40);
       ctx.fillRect(gunX + 33, gunY, 4, 40);
 
-      // Дульные срезы
       ctx.fillStyle = '#18181b';
       ctx.fillRect(gunX + 6, gunY - 3, 14, 5);
       ctx.fillRect(gunX + 32, gunY - 3, 14, 5);
 
-      // Вспышка выстрела
       if (shootAnim > 7) {
         ctx.fillStyle = '#fef08a';
         ctx.fillRect(gunX - 10, gunY - 28, 72, 26);
@@ -613,9 +769,13 @@
         ctx.fillRect(gunX + 10, gunY - 14, 32, 10);
       }
 
-      // Вспышка урона по игроку
       if (damageFlash > 0) {
         ctx.fillStyle = `rgba(220, 38, 38, ${0.12 * damageFlash})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      if (healFlash > 0) {
+        ctx.fillStyle = `rgba(34, 197, 94, ${0.08 * healFlash})`;
         ctx.fillRect(0, 0, W, H);
       }
     }
