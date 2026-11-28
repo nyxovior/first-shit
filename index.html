@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>PIXEL BREACH — Retro FPS v0.1</title>
+  <title>PIXEL BREACH — Retro FPS v0.2</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
-      background: #0a0a0c;
-      color: #e0e0e0;
+      background: #09090b;
+      color: #e4e4e7;
       font-family: 'Courier New', monospace;
       display: flex;
       flex-direction: column;
@@ -18,59 +18,85 @@
     }
     #gameWrapper {
       position: relative;
-      border: 3px solid #2b2b36;
-      box-shadow: 0 0 30px rgba(220, 38, 38, 0.25);
+      border: 3px solid #27272a;
+      box-shadow: 0 0 40px rgba(185, 28, 28, 0.25);
+      background: #09090b;
     }
     canvas {
       display: block;
       image-rendering: pixelated;
-      width: 800px;
-      height: 500px;
-      background: #111;
+      width: 840px;
+      height: 525px;
     }
     #hud {
-      width: 800px;
-      background: #141419;
-      border: 3px solid #2b2b36;
+      width: 840px;
+      background: #111115;
+      border: 3px solid #27272a;
       border-top: none;
       padding: 12px 24px;
       display: flex;
       justify-content: space-between;
-      font-size: 18px;
+      align-items: center;
+      font-size: 17px;
       font-weight: bold;
+      letter-spacing: 1px;
     }
     .hp { color: #ef4444; }
+    .weapon { color: #a1a1aa; }
     .kills { color: #f59e0b; }
-    .hint { margin-top: 10px; font-size: 13px; color: #777; }
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #71717a;
+      text-align: center;
+    }
     #overlay {
       position: absolute;
       inset: 0;
-      background: rgba(10, 10, 12, 0.85);
+      background: rgba(9, 9, 11, 0.88);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 14px;
       text-align: center;
+      padding: 20px;
     }
-    #overlay h1 { color: #ef4444; font-size: 36px; letter-spacing: 3px; }
+    #overlay h1 {
+      color: #dc2626;
+      font-size: 40px;
+      letter-spacing: 4px;
+      text-shadow: 0 0 18px rgba(220, 38, 38, 0.45);
+    }
+    #overlay p {
+      color: #a1a1aa;
+      font-size: 14px;
+      max-width: 560px;
+      line-height: 1.5;
+    }
     #overlay button {
-      background: #dc2626;
+      margin-top: 6px;
+      background: #b91c1c;
       color: #fff;
-      border: none;
-      padding: 12px 28px;
+      border: 1px solid #ef4444;
+      padding: 12px 30px;
       font-family: inherit;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: bold;
+      letter-spacing: 1px;
       cursor: pointer;
+      transition: 0.15s;
     }
-    #overlay button:hover { background: #ef4444; }
+    #overlay button:hover {
+      background: #dc2626;
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body>
 
   <div id="gameWrapper">
-    <canvas id="screen" width="400" height="250"></canvas>
+    <canvas id="screen" width="420" height="262"></canvas>
     <div id="overlay">
       <h1>PIXEL BREACH</h1>
       <p>WASD / Стрелки — движение · Мышь или Q/E — поворот · ЛКМ / Пробел — выстрел</p>
@@ -79,10 +105,10 @@
   </div>
   <div id="hud">
     <span class="hp">HP: <span id="hpVal">100</span>%</span>
-    <span>SHOTGUN</span>
+    <span class="weapon">[ DOUBLE BARREL ]</span>
     <span class="kills">KILLS: <span id="killVal">0</span></span>
   </div>
-  <div class="hint">Кликни по экрану, чтобы захватить мышь (ESC — отпустить)</div>
+  <div class="hint">Кликни по экрану, чтобы захватить мышь (ESC — отпустить) · R — быстрый рестарт при смерти</div>
 
   <script>
     const canvas = document.getElementById('screen');
@@ -94,51 +120,51 @@
     const W = canvas.width;
     const H = canvas.height;
 
-    // Карта 16x16 (1 и 2 — разные стены, 0 — проход)
+    // 1 — бетон/металл, 2 — красная кладка, 3 — тёмные переборки
     const map = [
       [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
       [1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
-      [1,0,2,2,0,0,1,0,0,2,0,0,2,0,0,1],
-      [1,0,2,0,0,0,0,0,0,2,0,0,0,0,0,1],
+      [1,0,2,2,0,0,1,0,0,3,0,0,2,0,0,1],
+      [1,0,2,0,0,0,0,0,0,3,0,0,0,0,0,1],
       [1,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1],
-      [1,0,0,0,1,1,0,0,1,1,0,0,0,0,0,1],
-      [1,0,0,0,1,0,0,0,0,1,0,0,0,0,0,1],
-      [1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,1],
+      [1,0,0,0,3,3,0,0,1,1,0,0,0,0,0,1],
+      [1,0,0,0,3,0,0,0,0,1,0,0,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,3,3,0,1],
       [1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1],
       [1,0,2,0,0,1,0,0,0,2,2,0,0,0,0,1],
       [1,0,0,0,0,1,0,0,0,0,2,0,0,0,0,1],
-      [1,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1],
-      [1,0,1,1,0,0,0,2,0,0,0,0,0,2,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,3,0,1],
+      [1,0,3,3,0,0,0,2,0,0,0,0,0,3,0,1],
       [1,0,0,0,0,0,0,2,0,0,1,0,0,0,0,1],
       [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
       [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
     ];
 
-    let player = { x: 2.5, y: 2.5, dir: 0, hp: 100, kills: 0 };
+    let player = { x: 1.8, y: 1.8, dir: 0.4, hp: 100, kills: 0, walkPhase: 0 };
     let enemies = [];
-    let particles = [];
+    let bloodDrops = [];
+    let bloodSplats = []; // Кровь на полу (в экранных координатах пола)
     let keys = {};
     let shootAnim = 0;
     let damageFlash = 0;
     let running = false;
 
-    // Генератор ретро-звука выстрела через Web Audio API (без внешних файлов!)
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playShotSound() {
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      const bufferSize = audioCtx.sampleRate * 0.18;
+      const bufferSize = audioCtx.sampleRate * 0.22;
       const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.04));
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.05));
       }
       const noise = audioCtx.createBufferSource();
       noise.buffer = buffer;
 
       const filter = audioCtx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(900, audioCtx.currentTime);
-      filter.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.18);
+      filter.frequency.setValueAtTime(1100, audioCtx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(90, audioCtx.currentTime + 0.22);
 
       noise.connect(filter);
       filter.connect(audioCtx.destination);
@@ -151,13 +177,21 @@
         ex = Math.floor(Math.random() * 14) + 1.5;
         ey = Math.floor(Math.random() * 14) + 1.5;
       } while (map[Math.floor(ey)][Math.floor(ex)] !== 0 || Math.hypot(ex - player.x, ey - player.y) < 4);
-      enemies.push({ x: ex, y: ey, hp: 60, hitFlash: 0, attackCooldown: 0 });
+      enemies.push({
+        x: ex,
+        y: ey,
+        hp: 65,
+        hitFlash: 0,
+        attackCooldown: 0,
+        stepAnim: Math.random() * 10
+      });
     }
 
     function startGame() {
-      player = { x: 1.8, y: 1.8, dir: 0.4, hp: 100, kills: 0 };
+      player = { x: 1.8, y: 1.8, dir: 0.4, hp: 100, kills: 0, walkPhase: 0 };
       enemies = [];
-      particles = [];
+      bloodDrops = [];
+      bloodSplats = [];
       for (let i = 0; i < 6; i++) spawnEnemy();
       hpVal.textContent = player.hp;
       killVal.textContent = player.kills;
@@ -169,6 +203,7 @@
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
       if (e.code === 'Space' && running) shoot();
+      if (e.code === 'KeyR' && !running) startGame();
     });
     window.addEventListener('keyup', e => keys[e.code] = false);
 
@@ -186,12 +221,28 @@
       }
     });
 
+    function spawnBloodBurst(cx, cy, count, isKill = false) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (isKill ? 2.2 : 1.5) + Math.random() * (isKill ? 5.5 : 3.8);
+        bloodDrops.push({
+          x: cx + (Math.random() - 0.5) * 18,
+          y: cy + (Math.random() - 0.5) * 14,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (isKill ? 3.2 : 2.0),
+          size: 2 + Math.floor(Math.random() * (isKill ? 4 : 3)),
+          color: Math.random() > 0.35 ? '#b91c1c' : '#7f1d1d',
+          life: 24 + Math.floor(Math.random() * 18),
+          floorY: H * 0.56 + Math.random() * (H * 0.38)
+        });
+      }
+    }
+
     function shoot() {
       if (shootAnim > 0) return;
-      shootAnim = 10;
+      shootAnim = 11;
       playShotSound();
 
-      // Проверка попадания по врагам в прицеле
       let bestTarget = null;
       let bestDist = 999;
 
@@ -203,7 +254,7 @@
         while (angle > Math.PI) angle -= Math.PI * 2;
         while (angle < -Math.PI) angle += Math.PI * 2;
 
-        if (Math.abs(angle) < 0.16 && dist < bestDist && hasLineOfSight(player.x, player.y, en.x, en.y)) {
+        if (Math.abs(angle) < 0.17 && dist < bestDist && hasLineOfSight(player.x, player.y, en.x, en.y)) {
           bestDist = dist;
           bestTarget = en;
         }
@@ -211,20 +262,12 @@
 
       if (bestTarget) {
         bestTarget.hp -= 35;
-        bestTarget.hitFlash = 5;
-        // Пиксельные брызги при попадании
-        for (let i = 0; i < 18; i++) {
-          particles.push({
-            x: W / 2 + (Math.random() - 0.5) * 40,
-            y: H / 2 + (Math.random() - 0.5) * 30,
-            vx: (Math.random() - 0.5) * 7,
-            vy: (Math.random() - 0.8) * 6,
-            life: 18 + Math.random() * 10,
-            size: 2 + Math.floor(Math.random() * 4)
-          });
-        }
+        bestTarget.hitFlash = 6;
 
-        if (bestTarget.hp <= 0) {
+        const isKill = bestTarget.hp <= 0;
+        spawnBloodBurst(W / 2, H / 2, isKill ? 34 : 18, isKill);
+
+        if (isKill) {
           enemies = enemies.filter(e => e !== bestTarget);
           player.kills++;
           killVal.textContent = player.kills;
@@ -259,13 +302,23 @@
       if (keys['KeyA']) { mx += Math.sin(player.dir) * moveSpeed; my -= Math.cos(player.dir) * moveSpeed; }
       if (keys['KeyD']) { mx -= Math.sin(player.dir) * moveSpeed; my += Math.cos(player.dir) * moveSpeed; }
 
-      if (map[Math.floor(player.y)][Math.floor(player.x + mx * 2)] === 0) player.x += mx;
-      if (map[Math.floor(player.y + my * 2)][Math.floor(player.x)] === 0) player.y += my;
+      let moved = false;
+      if (map[Math.floor(player.y)][Math.floor(player.x + mx * 2.2)] === 0) {
+        player.x += mx;
+        moved = true;
+      }
+      if (map[Math.floor(player.y + my * 2.2)][Math.floor(player.x)] === 0) {
+        player.y += my;
+        moved = true;
+      }
+
+      if (moved) {
+        player.walkPhase += 0.18;
+      }
 
       if (shootAnim > 0) shootAnim--;
       if (damageFlash > 0) damageFlash--;
 
-      // ИИ врагов: идут на игрока, если видят
       for (const en of enemies) {
         if (en.hitFlash > 0) en.hitFlash--;
         if (en.attackCooldown > 0) en.attackCooldown--;
@@ -274,57 +327,101 @@
         const dy = player.y - en.y;
         const dist = Math.hypot(dx, dy);
 
-        if (dist > 0.8 && dist < 10 && hasLineOfSight(en.x, en.y, player.x, player.y)) {
-          const stepX = (dx / dist) * 0.025;
-          const stepY = (dy / dist) * 0.025;
-          if (map[Math.floor(en.y)][Math.floor(en.x + stepX * 2)] === 0) en.x += stepX;
-          if (map[Math.floor(en.y + stepY * 2)][Math.floor(en.x)] === 0) en.y += stepY;
-        } else if (dist <= 0.9 && en.attackCooldown === 0) {
+        if (dist > 0.85 && dist < 10.5 && hasLineOfSight(en.x, en.y, player.x, player.y)) {
+          const stepX = (dx / dist) * 0.026;
+          const stepY = (dy / dist) * 0.026;
+          if (map[Math.floor(en.y)][Math.floor(en.x + stepX * 2.2)] === 0) en.x += stepX;
+          if (map[Math.floor(en.y + stepY * 2.2)][Math.floor(en.x)] === 0) en.y += stepY;
+          en.stepAnim += 0.22;
+        } else if (dist <= 0.95 && en.attackCooldown === 0) {
           player.hp = Math.max(0, player.hp - 12);
           hpVal.textContent = player.hp;
-          damageFlash = 8;
+          damageFlash = 9;
           en.attackCooldown = 45;
+          spawnBloodBurst(W / 2, H * 0.65, 10, false);
+
           if (player.hp <= 0) {
             running = false;
             document.exitPointerLock?.();
-            overlay.innerHTML = `<h1>YOU DIED</h1><p>Фрагов: ${player.kills}</p><button onclick="startGame()">ЕЩЁ РАЗ</button>`;
+            overlay.innerHTML = `
+              <h1>YOU DIED</h1>
+              <p>Устранено целей: ${player.kills}</p>
+              <button onclick="startGame()">ЕЩЁ РАЗ (R)</button>
+            `;
             overlay.style.display = 'flex';
           }
         }
       }
 
-      // Обновление частиц
-      for (const p of particles) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.35;
-        p.life--;
+      // Физика капель крови + оставление кровавых пятен на полу
+      for (const d of bloodDrops) {
+        d.x += d.vx;
+        d.y += d.vy;
+        d.vy += 0.36;
+        d.life--;
+
+        if (d.y >= d.floorY && d.vy > 0) {
+          if (bloodSplats.length < 90) {
+            bloodSplats.push({
+              x: d.x,
+              y: d.floorY,
+              w: d.size * 2.2,
+              h: Math.max(2, d.size * 0.7),
+              color: d.color
+            });
+          }
+          d.vy *= -0.25;
+          d.vx *= 0.6;
+        }
       }
-      particles = particles.filter(p => p.life > 0);
+      bloodDrops = bloodDrops.filter(d => d.life > 0);
     }
 
     function render() {
-      // Потолок и пол
-      ctx.fillStyle = '#14151c';
+      const bobY = Math.sin(player.walkPhase) * 2.5;
+      const bobX = Math.cos(player.walkPhase * 0.5) * 2;
+
+      // Потолок с градиентом
+      const ceilGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
+      ceilGrad.addColorStop(0, '#09090d');
+      ceilGrad.addColorStop(1, '#1b1d26');
+      ctx.fillStyle = ceilGrad;
       ctx.fillRect(0, 0, W, H / 2);
-      ctx.fillStyle = '#232024';
+
+      // Пол с градиентом
+      const floorGrad = ctx.createLinearGradient(0, H / 2, 0, H);
+      floorGrad.addColorStop(0, '#1c191c');
+      floorGrad.addColorStop(1, '#2c2426');
+      ctx.fillStyle = floorGrad;
       ctx.fillRect(0, H / 2, W, H / 2);
+
+      // Пятна крови на полу
+      for (const s of bloodSplats) {
+        ctx.fillStyle = s.color;
+        ctx.fillRect(s.x - s.w / 2, s.y, s.w, s.h);
+      }
 
       const fov = Math.PI / 3;
       const zBuffer = new Array(W);
 
-      // Raycasting стен
+      // Raycasting стен с текстурными полосами/швами
       for (let x = 0; x < W; x++) {
         const rayAngle = (player.dir - fov / 2) + (x / W) * fov;
         const eyeX = Math.cos(rayAngle);
         const eyeY = Math.sin(rayAngle);
 
         let dist = 0;
-        let hitType = 0;
+        let hitType = 1;
+        let hitX = 0;
+        let hitY = 0;
+
         while (dist < 16) {
-          dist += 0.04;
-          const testX = Math.floor(player.x + eyeX * dist);
-          const testY = Math.floor(player.y + eyeY * dist);
+          dist += 0.035;
+          hitX = player.x + eyeX * dist;
+          hitY = player.y + eyeY * dist;
+          const testX = Math.floor(hitX);
+          const testY = Math.floor(hitY);
+
           if (testX < 0 || testX >= 16 || testY < 0 || testY >= 16) {
             hitType = 1;
             break;
@@ -335,17 +432,35 @@
           }
         }
 
-        const correctedDist = dist * Math.cos(rayAngle - player.dir);
+        const correctedDist = Math.max(0.1, dist * Math.cos(rayAngle - player.dir));
         zBuffer[x] = correctedDist;
 
-        const wallH = Math.min(H, H / correctedDist);
-        const shade = Math.max(0.15, 1 - correctedDist / 14);
-        if (hitType === 1) {
-          ctx.fillStyle = `rgb(${Math.floor(110 * shade)}, ${Math.floor(115 * shade)}, ${Math.floor(130 * shade)})`;
-        } else {
-          ctx.fillStyle = `rgb(${Math.floor(145 * shade)}, ${Math.floor(65 * shade)}, ${Math.floor(60 * shade)})`;
+        const wallH = Math.min(H * 1.4, H / correctedDist);
+        const topY = (H - wallH) / 2 + bobY * 0.4;
+        const shade = Math.max(0.18, 1 - correctedDist / 13.5);
+
+        // Координата по текстуре стены (0..1)
+        const wallCoord = ((hitX + hitY) % 1 + 1) % 1;
+        const isVerticalSeam = wallCoord < 0.05 || wallCoord > 0.95;
+
+        let r = 115, g = 120, b = 138;
+        if (hitType === 2) {
+          r = 155; g = 58; b = 52;
+        } else if (hitType === 3) {
+          r = 72; g = 78; b = 96;
         }
-        ctx.fillRect(x, (H - wallH) / 2, 1, wallH);
+
+        const seamFactor = isVerticalSeam ? 0.65 : 1;
+        ctx.fillStyle = `rgb(${Math.floor(r * shade * seamFactor)}, ${Math.floor(g * shade * seamFactor)}, ${Math.floor(b * shade * seamFactor)})`;
+        ctx.fillRect(x, topY, 1, wallH);
+
+        // Горизонтальные швы кладки/панелей
+        const rows = 4;
+        for (let row = 1; row < rows; row++) {
+          const seamY = topY + (wallH / rows) * row;
+          ctx.fillStyle = `rgba(0, 0, 0, ${0.28 * shade})`;
+          ctx.fillRect(x, seamY, 1, Math.max(1, wallH * 0.025));
+        }
       }
 
       // Сортировка врагов от дальних к ближним
@@ -361,68 +476,146 @@
         while (angle > Math.PI) angle -= Math.PI * 2;
         while (angle < -Math.PI) angle += Math.PI * 2;
 
-        if (Math.abs(angle) < fov * 0.7 && dist > 0.3) {
+        if (Math.abs(angle) < fov * 0.72 && dist > 0.3) {
           const screenX = (0.5 + angle / fov) * W;
-          const spriteH = Math.min(H, (H / dist) * 0.85);
-          const spriteW = spriteH * 0.55;
+          const spriteH = Math.min(H * 1.1, (H / dist) * 0.88);
+          const spriteW = spriteH * 0.58;
+          const stride = Math.sin(en.stepAnim) * (spriteW * 0.08);
           const startX = Math.floor(screenX - spriteW / 2);
-          const startY = Math.floor((H - spriteH) / 2 + spriteH * 0.1);
+          const startY = Math.floor((H - spriteH) / 2 + spriteH * 0.08 + bobY * 0.3);
+
+          const isFlashing = en.hitFlash > 0;
+          const dim = Math.max(0.35, 1 - dist / 14);
 
           for (let sx = Math.max(0, startX); sx < Math.min(W, startX + spriteW); sx++) {
             if (zBuffer[sx] > dist) {
-              // Тело врага
-              ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : '#991b1b';
-              ctx.fillRect(sx, startY + spriteH * 0.2, 1, spriteH * 0.8);
+              const nx = (sx - screenX) / (spriteW / 2); // -1 .. 1
+
               // Голова
-              if (sx > screenX - spriteW * 0.25 && sx < screenX + spriteW * 0.25) {
-                ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : '#fca5a5';
-                ctx.fillRect(sx, startY, 1, spriteH * 0.22);
+              if (Math.abs(nx) < 0.42) {
+                ctx.fillStyle = isFlashing ? '#ffffff' : `rgb(${Math.floor(220 * dim)}, ${Math.floor(145 * dim)}, ${Math.floor(135 * dim)})`;
+                ctx.fillRect(sx, startY, 1, spriteH * 0.24);
+
+                // Глаза
+                if ((nx > -0.28 && nx < -0.08) || (nx > 0.08 && nx < 0.28)) {
+                  ctx.fillStyle = isFlashing ? '#ef4444' : '#facc15';
+                  ctx.fillRect(sx, startY + spriteH * 0.09, 1, Math.max(2, spriteH * 0.05));
+                }
               }
-              // Светящиеся глаза
-              if (Math.abs(sx - (screenX - spriteW * 0.1)) < 2 || Math.abs(sx - (screenX + spriteW * 0.1)) < 2) {
-                ctx.fillStyle = '#facc15';
-                ctx.fillRect(sx, startY + spriteH * 0.08, 1, Math.max(2, spriteH * 0.04));
+
+              // Торс с тёмной броней/нагрудником
+              if (Math.abs(nx) < 0.72) {
+                ctx.fillStyle = isFlashing ? '#fca5a5' : `rgb(${Math.floor(153 * dim)}, ${Math.floor(27 * dim)}, ${Math.floor(27 * dim)})`;
+                ctx.fillRect(sx, startY + spriteH * 0.24, 1, spriteH * 0.44);
+
+                if (Math.abs(nx) < 0.36) {
+                  ctx.fillStyle = isFlashing ? '#ffffff' : `rgb(${Math.floor(65 * dim)}, ${Math.floor(20 * dim)}, ${Math.floor(24 * dim)})`;
+                  ctx.fillRect(sx, startY + spriteH * 0.28, 1, spriteH * 0.34);
+                }
+              }
+
+              // Ноги с анимацией шага
+              const legShift = nx < 0 ? stride : -stride;
+              if ((nx > -0.6 && nx < -0.1) || (nx > 0.1 && nx < 0.6)) {
+                ctx.fillStyle = isFlashing ? '#ef4444' : `rgb(${Math.floor(95 * dim)}, ${Math.floor(24 * dim)}, ${Math.floor(28 * dim)})`;
+                ctx.fillRect(sx, startY + spriteH * 0.68 + legShift * 0.3, 1, spriteH * 0.32);
               }
             }
           }
         }
       }
 
-      // Пиксельные частицы
-      ctx.fillStyle = '#dc2626';
-      for (const p of particles) {
-        ctx.fillRect(p.x, p.y, p.size, p.size);
+      // Капли крови в воздухе
+      for (const d of bloodDrops) {
+        ctx.fillStyle = d.color;
+        ctx.fillRect(Math.floor(d.x), Math.floor(d.y), d.size, d.size);
       }
+
+      // Мини-карта в правом верхнем углу
+      const mapScale = 4.5;
+      const mapPad = 8;
+      const mapOriginX = W - 16 * mapScale - mapPad;
+      const mapOriginY = mapPad;
+
+      ctx.fillStyle = 'rgba(10, 10, 14, 0.75)';
+      ctx.fillRect(mapOriginX - 2, mapOriginY - 2, 16 * mapScale + 4, 16 * mapScale + 4);
+
+      for (let r = 0; r < 16; r++) {
+        for (let c = 0; c < 16; c++) {
+          if (map[r][c] > 0) {
+            ctx.fillStyle = map[r][c] === 2 ? '#991b1b' : '#52525b';
+            ctx.fillRect(mapOriginX + c * mapScale, mapOriginY + r * mapScale, mapScale - 0.5, mapScale - 0.5);
+          }
+        }
+      }
+
+      // Враги на мини-карте
+      ctx.fillStyle = '#ef4444';
+      for (const en of enemies) {
+        ctx.fillRect(mapOriginX + en.x * mapScale - 1.5, mapOriginY + en.y * mapScale - 1.5, 3, 3);
+      }
+
+      // Игрок и луч направления на мини-карте
+      const px = mapOriginX + player.x * mapScale;
+      const py = mapOriginY + player.y * mapScale;
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(px - 2, py - 2, 4, 4);
+      ctx.strokeStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + Math.cos(player.dir) * 8, py + Math.sin(player.dir) * 8);
+      ctx.stroke();
 
       // Прицел
       ctx.fillStyle = '#4ade80';
-      ctx.fillRect(W / 2 - 4, H / 2, 3, 1);
-      ctx.fillRect(W / 2 + 2, H / 2, 3, 1);
-      ctx.fillRect(W / 2, H / 2 - 4, 1, 3);
-      ctx.fillRect(W / 2, H / 2 + 2, 1, 3);
+      ctx.fillRect(W / 2 - 5, H / 2, 3, 1);
+      ctx.fillRect(W / 2 + 3, H / 2, 3, 1);
+      ctx.fillRect(W / 2, H / 2 - 5, 1, 3);
+      ctx.fillRect(W / 2, H / 2 + 3, 1, 3);
 
-      // Оружие (двустволка) внизу экрана
-      const recoil = shootAnim * 2.2;
-      const gunX = W / 2 - 22;
-      const gunY = H - 55 + recoil;
-      ctx.fillStyle = '#374151';
-      ctx.fillRect(gunX, gunY, 18, 55);
-      ctx.fillRect(gunX + 26, gunY, 18, 55);
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(gunX + 4, gunY - 4, 10, 6);
-      ctx.fillRect(gunX + 30, gunY - 4, 10, 6);
+      // Двустволка с отдачей и покачиванием при ходьбе
+      const recoil = shootAnim * 2.6;
+      const gunX = Math.floor(W / 2 - 26 + bobX);
+      const gunY = Math.floor(H - 64 + recoil + Math.abs(bobY));
+
+      // Тень под стволами
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.fillRect(gunX - 2, gunY + 2, 56, 62);
+
+      // Деревянное цевьё / рукоять
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(gunX + 6, gunY + 34, 40, 30);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(gunX + 10, gunY + 38, 32, 26);
+
+      // Левый и правый стволы
+      ctx.fillStyle = '#52525b';
+      ctx.fillRect(gunX + 4, gunY, 18, 42);
+      ctx.fillRect(gunX + 30, gunY, 18, 42);
+
+      // Блики на металле
+      ctx.fillStyle = '#a1a1aa';
+      ctx.fillRect(gunX + 7, gunY, 4, 40);
+      ctx.fillRect(gunX + 33, gunY, 4, 40);
+
+      // Дульные срезы
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(gunX + 6, gunY - 3, 14, 5);
+      ctx.fillRect(gunX + 32, gunY - 3, 14, 5);
 
       // Вспышка выстрела
       if (shootAnim > 7) {
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(W / 2 - 28, gunY - 24, 56, 22);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(gunX - 10, gunY - 28, 72, 26);
         ctx.fillStyle = '#f97316';
-        ctx.fillRect(W / 2 - 18, gunY - 16, 36, 14);
+        ctx.fillRect(gunX, gunY - 20, 52, 18);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(gunX + 10, gunY - 14, 32, 10);
       }
 
-      // Красная вспышка при получении урона
+      // Вспышка урона по игроку
       if (damageFlash > 0) {
-        ctx.fillStyle = 'rgba(220, 38, 38, 0.35)';
+        ctx.fillStyle = `rgba(220, 38, 38, ${0.12 * damageFlash})`;
         ctx.fillRect(0, 0, W, H);
       }
     }
